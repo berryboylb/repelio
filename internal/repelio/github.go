@@ -3,6 +3,7 @@ package repelio
 import (
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"net/http"
 	"net/url"
@@ -30,7 +31,7 @@ func NewGithubClient(apiKey string) *Github {
 func (g *Github) GetUserRepos(username string, opts GithubRepoOptions) (*[]GithubRepository, error) {
 
 	// form the initial url
-	endpoint := "/users" + username + "/repos"
+	endpoint := "/users/" + username + "/repos"
 
 	// set the default values
 	currentPage := page
@@ -63,6 +64,8 @@ func (g *Github) GetUserRepos(username string, opts GithubRepoOptions) (*[]Githu
 	// update the endpoint
 	endpoint = endpoint + "?" + query.Encode()
 
+	fmt.Println(endpoint)
+
 	// make the request
 	githubClient := NewClient(*g.APIKey, githubBaseUrl)
 	resp, err := githubClient.Get(endpoint)
@@ -79,6 +82,8 @@ func (g *Github) GetUserRepos(username string, opts GithubRepoOptions) (*[]Githu
 
 	//check for response
 	if resp.StatusCode != http.StatusCreated && resp.StatusCode != http.StatusOK {
+
+		fmt.Println(string(body))
 		var failed Error
 		err = json.Unmarshal(body, &failed)
 		if err != nil {
@@ -100,7 +105,7 @@ func (g *Github) GetUserRepos(username string, opts GithubRepoOptions) (*[]Githu
 
 func (g *Github) GetUserCommitsOverView(username string, owner string, repo string) (*[]GithubCommitResponse, error) {
 	// form the initial url
-	endpoint := "/repos" + owner + "/" + repo + "/commits"
+	endpoint := "/repos/" + owner + "/" + repo + "/commits"
 
 	// add the query params
 	query := url.Values{}
@@ -108,12 +113,14 @@ func (g *Github) GetUserCommitsOverView(username string, owner string, repo stri
 	query.Set("per_page", strconv.Itoa(perPage))
 
 	// get the time range
-	startTime, endTime := getTimeRange()
-	query.Set("since", startTime.Format(time.RFC3339))
-	query.Set("until", endTime.Format(time.RFC3339))
+	// startTime, endTime := getTimeRange()
+	// query.Set("since", startTime.Format(time.RFC3339))
+	// query.Set("until", endTime.Format(time.RFC3339))
 
 	// update the endpoint
 	endpoint = endpoint + "?" + query.Encode()
+
+	fmt.Println(endpoint)
 
 	// make the request
 	githubClient := NewClient(*g.APIKey, githubBaseUrl)
@@ -152,7 +159,9 @@ func (g *Github) GetUserCommitsOverView(username string, owner string, repo stri
 
 func (g *Github) GetUserCommit(username string, repo string, sha string) (*GithubCommitResponse, error) {
 	// form the initial url
-	endpoint := "/repos" + username + "/" + repo + "/commits" + "/" + sha
+	endpoint := "/repos/" + username + "/" + repo + "/commits/" + sha
+
+	fmt.Println(endpoint)
 
 	// make the request
 	githubClient := NewClient(*g.APIKey, githubBaseUrl)
@@ -247,6 +256,8 @@ func (g *Github) SummarizeUserCommits(username, owner, repo string) (string, err
         return "", err
     }
 
+	// fmt.Println(commits)
+
 	// initialize the summary
     var summary []string
     for _, commit := range *commits {
@@ -275,6 +286,8 @@ func (g *Github) SummarizeUserCommits(username, owner, repo string) (string, err
 
         summary = append(summary, strings.Join(lines, "\n"))
     }
+
+	// fmt.Println(summary)
 
     return strings.Join(summary, "\n\n---\n\n"), nil
 }

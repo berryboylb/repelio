@@ -6,8 +6,9 @@ import (
 
 // error struct
 type Error struct {
-	Status  bool   `json:"status"`
-	Message string `json:"message"`
+	Status           string `json:"status"`
+	Message          string `json:"message"`
+	DocumentationUrl string `json:"documentation_url"`
 }
 
 // this is the request struct
@@ -148,8 +149,8 @@ type GithubCommitResponse struct {
 	Author      *GithubUser       `json:"author"`
 	Committer   *GithubUser       `json:"committer"`
 	Parents     []GithubParentRef `json:"parents"`
-	Stats       *GithubStats       `json:"stats"` // this exists sometimes and doesn't exist other times
-	Files       *[]GithubFiles     `json:"files"` // this exists sometimes and doesn't exist other times
+	Stats       *GithubStats      `json:"stats"` // this exists sometimes and doesn't exist other times
+	Files       *[]GithubFiles    `json:"files"` // this exists sometimes and doesn't exist other times
 }
 
 type GithubFiles struct {
@@ -227,21 +228,20 @@ type GithubParentRef struct {
 	URL string `json:"url"`
 }
 
-
 // commit content
 
 type GithubCommitContent struct {
-	Name        string      `json:"name"`
-	Path        string      `json:"path"`
-	SHA         string      `json:"sha"`
-	Size        int         `json:"size"`
-	URL         string      `json:"url"`
-	HTMLURL     string      `json:"html_url"`
-	GitURL      string      `json:"git_url"`
-	DownloadURL string      `json:"download_url"`
-	Type        string      `json:"type"`      // "file", "dir", etc.
-	Content     *string     `json:"content"`   // nullable depending on request
-	Encoding    *string     `json:"encoding"`  // usually "base64"
+	Name        string             `json:"name"`
+	Path        string             `json:"path"`
+	SHA         string             `json:"sha"`
+	Size        int                `json:"size"`
+	URL         string             `json:"url"`
+	HTMLURL     string             `json:"html_url"`
+	GitURL      string             `json:"git_url"`
+	DownloadURL string             `json:"download_url"`
+	Type        string             `json:"type"`     // "file", "dir", etc.
+	Content     *string            `json:"content"`  // nullable depending on request
+	Encoding    *string            `json:"encoding"` // usually "base64"
 	Links       GithubContentLinks `json:"_links"`
 }
 

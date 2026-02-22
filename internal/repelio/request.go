@@ -35,9 +35,7 @@ func (c *Request) Post(endpoint string, payload interface{}) (*http.Response, er
 	return client.Do(req)
 }
 
-
-
-//Get sends a get request the specified endpoint
+// Get sends a get request the specified endpoint
 func (c *Request) Get(endpoint string) (*http.Response, error) {
 	url := c.BaseUrl + endpoint
 	req, err := http.NewRequest("GET", url, nil)
@@ -46,7 +44,9 @@ func (c *Request) Get(endpoint string) (*http.Response, error) {
 	}
 
 	req.Header.Set("Content-Type", "application/json")
-	req.Header.Set("Authorization", "Bearer "+c.APIKey)
+	if c.APIKey != "" {
+		req.Header.Set("Authorization", "Bearer "+c.APIKey)
+	}
 
 	client := http.DefaultClient
 	return client.Do(req)
