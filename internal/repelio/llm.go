@@ -5,7 +5,9 @@ import (
 	"log"
 
 	"github.com/tmc/langchaingo/llms"
+	"github.com/tmc/langchaingo/llms/anthropic"
 	"github.com/tmc/langchaingo/llms/ollama"
+	"github.com/tmc/langchaingo/llms/openai"
 	"github.com/tmc/langchaingo/prompts"
 )
 
@@ -31,42 +33,112 @@ Generate a changelog in markdown style:
 
 Focus on the most important changes first and make it easy for a developer to understand what changed.`
 
+var llmProviders = map[string]bool{
+	"ollama":    true,
+	"openai":    true,
+	"anthropic": true,
+}
+
 func GenerateChangelog(commitSummary string, model string) string {
 
 	switch model {
 	case "ollama":
 		return generateChangelogWithOllama(commitSummary)
-	default:
-		return "[ERROR] Invalid LLM provider"
+	case "openai":
+		return generateChangelogWithOpenAI(commitSummary)
+	case "anthropic":
+		return generateChangelogWithAnthropic(commitSummary)
 	}
 
+	return "[ERROR] Invalid LLM provider"
+}
+
+func preparePrompt(commitSummary string) (string, error) {
+	// create and inject template
+	template := prompts.NewPromptTemplate(prompt, []string{"CommitSummary"})
+	message, err := template.Format(map[string]any{
+		"CommitSummary": commitSummary,
+	})
+	if err != nil {
+		return "", err
+	}
+
+	return message, nil
 }
 
 func generateChangelogWithOllama(commitSummary string) string {
-    // intialize model
-    client, err := ollama.New(ollama.WithModel("glm-5:cloud"))
-    if err != nil {
-        log.Fatal(err)
-    }
+	// intialize model
+	client, err := ollama.New(ollama.WithModel("glm-5:cloud"))
+	if err != nil {
+		log.Fatal(err)
+	}
 
-    ctx := context.Background()
-    // create and inject template 
-    template := prompts.NewPromptTemplate(prompt, []string{"CommitSummary"})
-    message, err := template.Format(map[string]any{
-        "CommitSummary": commitSummary,
-    })
-    if err != nil {
-        log.Fatal(err)
-    }
+	ctx := context.Background()
 
-    // Construct messages: system + user
-    messages := []llms.MessageContent{
+	// create and inject template
+	message, err := preparePrompt(commitSummary)
+	if err != nil {
+		log.Fatal(err)
+	}
+
+	// Construct messages: system + user
+	messages := []llms.MessageContent{
 		llms.TextParts(llms.ChatMessageTypeHuman, message),
-    }
-    completion, err := client.GenerateContent(ctx, messages)
-    if err != nil {
-        log.Fatal(err)
-    }
+	}
+	completion, err := client.GenerateContent(ctx, messages)
+	if err != nil {
+		log.Fatal(err)
+	}
 
-    return completion.Choices[0].Content
+	return completion.Choices[0].Content
+}
+
+func generateChangelogWithOpenAI(commitSummary string) string {
+	client, err := openai.New()
+	if err != nil {
+		log.Fatal(err)
+	}
+
+	ctx := context.Background()
+	// create and inject template
+	message, err := preparePrompt(commitSummary)
+	if err != nil {
+		log.Fatal(err)
+	}
+
+	// Construct messages: system + user
+	messages := []llms.MessageContent{
+		llms.TextParts(llms.ChatMessageTypeHuman, message),
+	}
+	completion, err := client.GenerateContent(ctx, messages)
+	if err != nil {
+		log.Fatal(err)
+	}
+
+	return completion.Choices[0].Content
+}
+
+func generateChangelogWithAnthropic(commitSummary string) string {
+	client, err := anthropic.New()
+	if err != nil {
+		log.Fatal(err)
+	}
+
+	ctx := context.Background()
+	// create and inject template
+	message, err := preparePrompt(commitSummary)
+	if err != nil {
+		log.Fatal(err)
+	}
+
+	// Construct messages: system + user
+	messages := []llms.MessageContent{
+		llms.TextParts(llms.ChatMessageTypeHuman, message),
+	}
+	completion, err := client.GenerateContent(ctx, messages)
+	if err != nil {
+		log.Fatal(err)
+	}
+
+	return completion.Choices[0].Content
 }

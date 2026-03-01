@@ -89,7 +89,7 @@ func (g *Github) GetUserRepos(username string, opts GithubRepoOptions) (*[]Githu
 		if err != nil {
 			return nil, errors.New("Error decoding failed JSON: " + err.Error())
 		}
-		return nil, errors.New("received non-200 response" + failed.Message)
+		return nil, errors.New("received non-200 response: " + failed.Message)
 	}
 
 	// convert to JSON object and return it
@@ -103,7 +103,7 @@ func (g *Github) GetUserRepos(username string, opts GithubRepoOptions) (*[]Githu
 	return &responseData, nil
 }
 
-func (g *Github) GetUserCommitsOverView(username string, owner string, repo string) (*[]GithubCommitResponse, error) {
+func (g *Github) GetUserCommitsOverView(username string, owner string, repo string, opts GithubCommitsOverViewOptions) (*[]GithubCommitResponse, error) {
 	// form the initial url
 	endpoint := "/repos/" + owner + "/" + repo + "/commits"
 
@@ -113,9 +113,13 @@ func (g *Github) GetUserCommitsOverView(username string, owner string, repo stri
 	query.Set("per_page", strconv.Itoa(perPage))
 
 	// get the time range
-	// startTime, endTime := getTimeRange()
-	// query.Set("since", startTime.Format(time.RFC3339))
-	// query.Set("until", endTime.Format(time.RFC3339))
+	if opts.StartDate != "" {
+		query.Set("since", opts.StartDate)
+	}
+
+	if opts.EndDate != ""{
+		query.Set("until", opts.EndDate)
+	}
 
 	// update the endpoint
 	endpoint = endpoint + "?" + query.Encode()
@@ -248,46 +252,45 @@ func (g *Github) DecodeContent(username string, repo string, path string, sha st
 	return decodeContent(*resp.Content, *resp.Encoding)
 }
 
-
-func (g *Github) SummarizeUserCommits(username, owner, repo string) (string, error) {
+func (g *Github) SummarizeUserCommits(username, owner, repo string, opts GithubCommitsOverViewOptions) (string, error) {
 	// get the user commits for preious week
-    commits, err := g.GetUserCommitsOverView(username, owner, repo)
-    if err != nil {
-        return "", err
-    }
+	commits, err := g.GetUserCommitsOverView(username, owner, repo, opts)
+	if err != nil {
+		return "", err
+	}
 
 	// fmt.Println(commits)
 
 	// initialize the summary
-    var summary []string
-    for _, commit := range *commits {
+	var summary []string
+	for _, commit := range *commits {
 		// make network call to fetch commit details
-        commitDetail, err := g.GetUserCommit(username, repo, commit.SHA)
-        if err != nil {
-            continue // skip bad commit
-        }
+		commitDetail, err := g.GetUserCommit(username, repo, commit.SHA)
+		if err != nil {
+			continue // skip bad commit
+		}
 
 		// add the headers which includes commit sha, message and date
-        lines := []string{
-            "Commit: " + commitDetail.SHA,
-            "Message: " + commitDetail.Commit.Message,
-            "Date: " + commitDetail.Commit.Author.Date.Format(time.RFC3339),
-        }
+		lines := []string{
+			"Commit: " + commitDetail.SHA,
+			"Message: " + commitDetail.Commit.Message,
+			"Date: " + commitDetail.Commit.Author.Date.Format(time.RFC3339),
+		}
 
 		// add the content of the filkes
-        for _, file := range *commitDetail.Files {
-            patch := file.Patch
-            if patch == "" {
-                patch = "[full content not fetched]"
-            }
-			content :="File: "+file.Filename+"\nStatus: "+file.Status+"\nPatch: "+patch
-            lines = append(lines, content)
-        }
+		for _, file := range *commitDetail.Files {
+			patch := file.Patch
+			if patch == "" {
+				patch = "[full content not fetched]"
+			}
+			content := "File: " + file.Filename + "\nStatus: " + file.Status + "\nPatch: " + patch
+			lines = append(lines, content)
+		}
 
-        summary = append(summary, strings.Join(lines, "\n"))
-    }
+		summary = append(summary, strings.Join(lines, "\n"))
+	}
 
 	// fmt.Println(summary)
 
-    return strings.Join(summary, "\n\n---\n\n"), nil
+	return strings.Join(summary, "\n\n---\n\n"), nil
 }

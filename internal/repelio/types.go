@@ -30,6 +30,11 @@ type GithubRepoOptions struct {
 	Direction string `json:"direction"`
 }
 
+type GithubCommitsOverViewOptions struct {
+	StartDate string `json:"start_date"`
+	EndDate   string `json:"end_date"`
+}
+
 // github owner struct
 type GithubOwner struct {
 	Login             string `json:"login"`
@@ -249,4 +254,17 @@ type GithubContentLinks struct {
 	Self string `json:"self"`
 	Git  string `json:"git"`
 	HTML string `json:"html"`
+}
+
+type ISummarizeOptions struct {
+	Range       GithubCommitsOverViewOptions `json:"range"`
+	LlmProvider *string                      `json:"llm_provider"`
+}
+
+type ISummarize struct {
+	ApiKey   string            `json:"api_key"`
+	Username string            `json:"username"`
+	Repo     string            `json:"repo"`
+	Owner    string            `json:"owner"`
+	Options  ISummarizeOptions `json:"options"`
 }
