@@ -85,7 +85,7 @@ func Summarize(c *fiber.Ctx) error {
 	if req.Options.LlmProvider != nil {
 		llmProvider = *req.Options.LlmProvider
 	} else {
-		llmProvider = "ollama"
+		llmProvider = "nvidia"
 	}
 
 	// generate the changelog

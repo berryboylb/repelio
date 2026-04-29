@@ -2,8 +2,11 @@ package repelio
 
 import (
 	"context"
+	// "fmt"
 	"log"
+	"os"
 
+	
 	"github.com/tmc/langchaingo/llms"
 	"github.com/tmc/langchaingo/llms/anthropic"
 	"github.com/tmc/langchaingo/llms/ollama"
@@ -48,6 +51,8 @@ func GenerateChangelog(commitSummary string, model string) string {
 		return generateChangelogWithOpenAI(commitSummary)
 	case "anthropic":
 		return generateChangelogWithAnthropic(commitSummary)
+	case "nvidia":
+		return generateChangelogWithNvidia(commitSummary)
 	}
 
 	return "[ERROR] Invalid LLM provider"
@@ -120,6 +125,35 @@ func generateChangelogWithOpenAI(commitSummary string) string {
 
 func generateChangelogWithAnthropic(commitSummary string) string {
 	client, err := anthropic.New()
+	if err != nil {
+		log.Fatal(err)
+	}
+
+	ctx := context.Background()
+	// create and inject template
+	message, err := preparePrompt(commitSummary)
+	if err != nil {
+		log.Fatal(err)
+	}
+
+	// Construct messages: system + user
+	messages := []llms.MessageContent{
+		llms.TextParts(llms.ChatMessageTypeHuman, message),
+	}
+	completion, err := client.GenerateContent(ctx, messages)
+	if err != nil {
+		log.Fatal(err)
+	}
+
+	return completion.Choices[0].Content
+}
+
+func generateChangelogWithNvidia(commitSummary string) string {
+	client, err := openai.New(
+		openai.WithBaseURL("https://integrate.api.nvidia.com/v1"),
+		openai.WithModel("moonshotai/kimi-k2.5"),
+		openai.WithToken(os.Getenv("OPEN_API_KEY")),
+	)
 	if err != nil {
 		log.Fatal(err)
 	}
